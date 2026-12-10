@@ -8,11 +8,12 @@ Living status file. **Claude Code: update this at the end of every session.**
 - Working: uv project (Python 3.12) with deps; FastAPI skeleton with `GET /health` and Mangum handler;
   `app/config.py` (pydantic-settings); docker-compose Postgres 16 + pgvector (extension auto-created by
   `docker/initdb/`); ruff + mypy (strict) + pytest config; one passing test; CI workflow in `.github/workflows/ci.yml`.
-- Not done yet: GitHub repo + green CI run; manuals in `data/manuals/`.
+- GitHub repo `ise6327/ez-man` (private) with CI green on first push.
+- Not done yet: manuals in `data/manuals/`.
 - Project renamed from DocuMind to EZ Man (bucket names now `ez-man-docs-<env>`).
 
 ## Next step
-Finish Phase 0 (repo + green CI, add 3–5 public manuals), then Phase 1: `app/db/schema.sql` and `app/rag/ingest.py`.
+Finish Phase 0 (add 3–5 public manuals), then Phase 1: `app/db/schema.sql` and `app/rag/ingest.py`.
 
 ## Before the first session (Ihsan does these by hand)
 1. Install: Python 3.12, `uv`, Docker Desktop, Node 20+, Terraform, AWS CLI, Claude Code.

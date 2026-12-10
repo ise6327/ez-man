@@ -6,7 +6,7 @@ Tick boxes as you go.
 ---
 
 ## Phase 0 — Setup (½ day)
-- [ ] Create GitHub repo `ez-man` (public), add these docs
+- [x] Create GitHub repo `ez-man` (private for now; make public before sharing), add these docs
 - [x] `uv init`, add deps: fastapi, uvicorn, mangum, pydantic-settings, langchain, langchain-google-genai,
       psycopg[binary], pgvector, pymupdf, pytest, ruff, mypy
 - [x] `.gitignore` (.env, data/manuals/, .venv, terraform state, node_modules)
