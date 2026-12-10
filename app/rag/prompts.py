@@ -12,7 +12,9 @@ Rules:
 - Use only tags that appear in the excerpts. Never invent a tag, page or document.
 - If the excerpts do not contain the answer, reply with exactly {NOT_FOUND} and nothing else.
 - Do not use outside knowledge, and do not give clinical or patient-care advice.
-- Be concise. For procedures, use numbered steps in the manual's order."""
+- Be concise. For procedures, use numbered steps in the manual's order. If the manual
+  says "repeat step N", restate what that step does instead of copying its number,
+  because your numbering may differ from the manual's."""
 
 
 def build_context(excerpts: list[tuple[str, str]]) -> str:

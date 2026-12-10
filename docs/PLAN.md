@@ -31,7 +31,7 @@ Tick boxes as you go.
 - [x] FastAPI: `GET /health`, `POST /ask {question}` → `{answer, citations[], latency_ms}`, `GET /documents`
 - [x] Unit tests: chunking, citation formatting, refusal path (mock LLM)
 
-**Done when:** you can ask 5 real questions locally and get cited answers, plus 1 correct refusal.
+**Done when:** you can ask 5 real questions locally and get cited answers, plus 1 correct refusal. ✅ Done 2026-12-10.
 
 ---
 

@@ -3,7 +3,7 @@
 Living status file. **Claude Code: update this at the end of every session.**
 
 ## Current status
-- Phase: **0 complete**; Phase 1 next
+- Phase: **1 complete** (core RAG, local); Phase 2 (evals) next
 - Last updated: 2026-12-10
 - Working: uv project (Python 3.12) with deps; FastAPI skeleton with `GET /health` and Mangum handler;
   `app/config.py` (pydantic-settings); docker-compose Postgres 16 + pgvector (extension auto-created by
@@ -15,7 +15,20 @@ Living status file. **Claude Code: update this at the end of every session.**
 - Project renamed from DocuMind to EZ Man (bucket names now `ez-man-docs-<env>`).
 
 ## Next step
-Phase 1: `app/db/schema.sql` and `app/rag/ingest.py`.
+Phase 2 in `docs/PLAN.md`: write 30–50 gold Q&A pairs in `eval/dataset.jsonl` (incl. ~8 unanswerable), then `eval/run_eval.py`.
+
+## Phase 1 results (2026-12-10, local on Windows via dev container)
+- Ingested 3 manuals: 330 chunks (Atom 58, Masimo 71, Mindray 201). Rerun skips unchanged files (sha256), 0 API calls.
+- 7 real questions: 7/7 correct with the cited page verified by hand; 1/1 off-topic (Zoll defib) refused.
+- Top retrieval score: answerable 0.77–0.86, off-topic 0.61. The off-topic refusal came from the LLM, not the
+  0.55 threshold. Tune REFUSAL_THRESHOLD (~0.70?) with the eval set.
+- Latency 1.2–6.7 s on the free tier.
+- Free-tier quotas observed: embeddings 100 texts/min (each text in a batch counts), ingest paces itself.
+
+## Gotchas learned
+- gemini-embedding-2: send each text as its own `Content`; a bare list of strings returns ONE merged vector.
+- psycopg 3: a SELECT opens an implicit transaction, turning `conn.transaction()` into a savepoint. Ingest uses autocommit.
+- Some PDFs contain NUL bytes; `clean_text` strips them.
 
 ## Before the first session (Ihsan does these by hand)
 1. Install: Python 3.12, `uv`, Docker Desktop, Node 20+, Terraform, AWS CLI, Claude Code.
@@ -44,6 +57,7 @@ Plan first, wait for my OK, implement, test, update HANDOFF.md.
 | 2026-12-10 | 0 | Project docs created | Scaffold repo |
 | 2026-12-10 | 0 | Scaffold, local DB, lint/type/test config, CI workflow; renamed to EZ Man | Repo, CI green, manuals |
 | 2026-12-10 | 0 | Dev container for Windows (D006), 3 manuals added; Phase 0 done | Phase 1 schema + ingest |
+| 2026-12-10 | 1 | Schema, ingest, retrieval, cited generation, /ask, /documents; 7/7 verified answers + 1 refusal | Phase 2 evals |
 
 ## Open questions
 - Final choice of manuals (aim for 3–5 different device types)
