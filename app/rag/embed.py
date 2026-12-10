@@ -48,13 +48,17 @@ class GeminiEmbedder:
         return self._embed([format_query(question)])[0]
 
     def _embed(self, contents: list[str]) -> list[np.ndarray]:
+        # Each text must be its own Content: a bare list of strings is merged by
+        # gemini-embedding-2 into ONE embedding for the whole list.
         result = self._client.models.embed_content(
             model=self._model,
-            contents=contents,  # type: ignore[arg-type,unused-ignore]
+            contents=[types.Content(parts=[types.Part(text=t)]) for t in contents],
             config=types.EmbedContentConfig(output_dimensionality=self._dim),
         )
-        if not result.embeddings:
-            raise RuntimeError("Embedding API returned no embeddings")
+        got = len(result.embeddings or [])
+        if got != len(contents):
+            raise RuntimeError(f"Embedding API returned {got} embeddings for {len(contents)} texts")
+        assert result.embeddings is not None
         return [normalize(np.asarray(e.values, dtype=np.float32)) for e in result.embeddings]
 
 
