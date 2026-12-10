@@ -1,0 +1,23 @@
+"""Postgres connection helpers."""
+
+from pathlib import Path
+
+import psycopg
+from pgvector.psycopg import register_vector
+
+SCHEMA_PATH = Path(__file__).with_name("schema.sql")
+
+
+def connect(database_url: str) -> psycopg.Connection:
+    """Open a connection with the pgvector type registered (numpy arrays <-> vector)."""
+    conn = psycopg.connect(database_url)
+    # The extension must exist before register_vector can look up the type.
+    conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
+    conn.commit()
+    register_vector(conn)
+    return conn
+
+
+def init_schema(conn: psycopg.Connection) -> None:
+    conn.execute(SCHEMA_PATH.read_text())  # type: ignore[arg-type,unused-ignore]
+    conn.commit()

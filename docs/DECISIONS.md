@@ -34,6 +34,15 @@ Neon's free tier is serverless Postgres, and pgvector + Postgres full-text enabl
 **Why:** Keeps the planned stack (PyMuPDF), matches the Linux runtime on Lambda, and leaves Windows security settings untouched.
 **Trade-off:** Slightly slower feedback than native runs; first build downloads dependencies.
 
+### D007: Models and calling Gemini directly (2026-12-10)
+**Context:** Development runs on the Gemini free tier; Flash models allow ~20 requests/day there, Flash-Lite ~500.
+**Decision:** `LLM_MODEL=gemini-3.5-flash-lite`, `EMBED_MODEL=gemini-embedding-2` at 768 dimensions. Call the
+`google-genai` SDK directly for embeddings and generation instead of through LangChain.
+**Why:** Flash-Lite's free quota covers testing and eval runs. 768 dims fits pgvector's HNSW limit (2,000) and Neon's
+free storage. gemini-embedding-2 needs task prefixes in the text (`title: … | text: …` / `task: question answering | query: …`)
+rather than `task_type`; plain SDK calls make that explicit and keep the code small.
+**Trade-off / Revisit when:** Compare Flash vs Flash-Lite in Phase 2 evals. Changing embedding model or size means re-ingesting.
+
 ---
 <!-- Template
 ### D00X: Title (YYYY-MM-DD)

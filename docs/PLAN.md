@@ -21,15 +21,15 @@ Tick boxes as you go.
 ---
 
 ## Phase 1 — Core RAG, local (week 1–2)
-- [ ] `db/schema.sql`: `documents(id, filename, title, uploaded_at)`,
+- [x] `db/schema.sql`: `documents(id, filename, title, uploaded_at)`,
       `chunks(id, document_id, page, chunk_index, content, embedding vector(N), tsv tsvector)`; HNSW index on embedding
-- [ ] `ingest.py`: PDF → page text (PyMuPDF) → chunks (~800 tokens, ~100 overlap, never cross pages for citation accuracy)
+- [x] `ingest.py`: PDF → page text (PyMuPDF) → chunks (~800 tokens, ~100 overlap, never cross pages for citation accuracy)
       → embeddings (batched) → insert. Idempotent: re-ingesting the same file replaces its chunks.
-- [ ] `retrieve.py`: top-k cosine search (k=5), return chunks with score, filename, page
-- [ ] `generate.py`: grounded prompt ("answer only from context, cite [filename p.X], say NOT FOUND if absent")
-- [ ] Low-confidence refusal: if best score < threshold → "I couldn't find this in the manuals"
-- [ ] FastAPI: `GET /health`, `POST /ask {question}` → `{answer, citations[], latency_ms}`, `GET /documents`
-- [ ] Unit tests: chunking, citation formatting, refusal path (mock LLM)
+- [x] `retrieve.py`: top-k cosine search (k=5), return chunks with score, filename, page
+- [x] `generate.py`: grounded prompt ("answer only from context, cite [filename p.X], say NOT FOUND if absent")
+- [x] Low-confidence refusal: if best score < threshold → "I couldn't find this in the manuals"
+- [x] FastAPI: `GET /health`, `POST /ask {question}` → `{answer, citations[], latency_ms}`, `GET /documents`
+- [x] Unit tests: chunking, citation formatting, refusal path (mock LLM)
 
 **Done when:** you can ask 5 real questions locally and get cited answers, plus 1 correct refusal.
 

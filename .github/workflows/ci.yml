@@ -10,6 +10,21 @@ permissions:
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: ezman
+          POSTGRES_PASSWORD: ezman
+          POSTGRES_DB: ezman
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ezman -d ezman"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://ezman:ezman@localhost:5432/ezman
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

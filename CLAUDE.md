@@ -69,7 +69,7 @@ data/manuals/        # gitignored; public manuals only
 - `uv sync` — install deps
 - On Windows (Smart App Control blocks compiled wheels): `docker compose --profile tools build app`, then prefix commands with `docker compose run --rm app`, e.g. `docker compose run --rm app uv run pytest`
 - `docker compose up -d db` — local Postgres + pgvector
-- `uv run python -m app.rag.ingest data/manuals/` — ingest locally
+- `uv run python -m app.rag.ingest data/manuals/` — ingest locally (add `--dry-run` to parse/chunk without API calls)
 - `uv run uvicorn app.main:app --reload` — run API
 - `uv run pytest` / `uv run ruff check . && uv run ruff format --check .` / `uv run mypy app`
 - `uv run python eval/run_eval.py` — run evals, writes `eval/results/<date>.md`
