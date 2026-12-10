@@ -3,18 +3,19 @@
 Living status file. **Claude Code: update this at the end of every session.**
 
 ## Current status
-- Phase: **0 (in progress)**
+- Phase: **0 complete**; Phase 1 next
 - Last updated: 2026-12-10
 - Working: uv project (Python 3.12) with deps; FastAPI skeleton with `GET /health` and Mangum handler;
   `app/config.py` (pydantic-settings); docker-compose Postgres 16 + pgvector (extension auto-created by
   `docker/initdb/`); ruff + mypy (strict) + pytest config; one passing test; CI workflow in `.github/workflows/ci.yml`.
 - GitHub repo `ise6327/ez-man` (private) with CI green on first push.
 - Dev container (`Dockerfile.dev`, compose service `app`, profile `tools`) for running Python tooling on Windows; see D006.
-- Not done yet: manuals in `data/manuals/` (TOP-5300 has no manufacturer-posted copy; Philips CM10 main IFU/Service Guide still to find).
+- Manuals in `data/manuals/` (local only): Mindray ePM monitor service manual (193 p), Masimo Rad-97 service manual (76 p), Atom V-2100G incubator service manual (58 p, scanned with OCR text layer). All parse with PyMuPDF in the dev container.
+- Ingest note: take document names from file names, not PDF title metadata (the Mindray PDF's title says "BeneView T8").
 - Project renamed from DocuMind to EZ Man (bucket names now `ez-man-docs-<env>`).
 
 ## Next step
-Finish Phase 0 (add 3–5 public manuals), then Phase 1: `app/db/schema.sql` and `app/rag/ingest.py`.
+Phase 1: `app/db/schema.sql` and `app/rag/ingest.py`.
 
 ## Before the first session (Ihsan does these by hand)
 1. Install: Python 3.12, `uv`, Docker Desktop, Node 20+, Terraform, AWS CLI, Claude Code.
@@ -42,6 +43,7 @@ Plan first, wait for my OK, implement, test, update HANDOFF.md.
 |---|---|---|---|
 | 2026-12-10 | 0 | Project docs created | Scaffold repo |
 | 2026-12-10 | 0 | Scaffold, local DB, lint/type/test config, CI workflow; renamed to EZ Man | Repo, CI green, manuals |
+| 2026-12-10 | 0 | Dev container for Windows (D006), 3 manuals added; Phase 0 done | Phase 1 schema + ingest |
 
 ## Open questions
 - Final choice of manuals (aim for 3–5 different device types)

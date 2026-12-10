@@ -12,11 +12,11 @@ Tick boxes as you go.
 - [x] `.gitignore` (.env, data/manuals/, .venv, terraform state, node_modules)
 - [x] `.env.example` with `GOOGLE_API_KEY`, `LLM_MODEL`, `EMBED_MODEL`, `DATABASE_URL`, `LANGFUSE_*`
 - [x] `docker-compose.yml` with `pgvector/pgvector:pg16`
-- [ ] Download 3–5 **public** medical device service/user manuals into `data/manuals/`
+- [x] Download 3–5 **public** medical device service/user manuals into `data/manuals/`
       (choose different device types, e.g. patient monitor, infusion pump, defibrillator, ventilator)
 - [x] GitHub Actions: lint + test on push
 
-**Done when:** `uv run pytest` passes (one trivial test), CI is green.
+**Done when:** `uv run pytest` passes (one trivial test), CI is green. ✅ Done 2026-12-10.
 
 ---
 
