@@ -153,7 +153,8 @@ def main(argv: list[str] | None = None) -> int:
     conn = None
     embedder = None
     if not args.dry_run:
-        conn = connect(settings.database_url)
+        # autocommit: each file's store_document transaction commits as soon as it finishes.
+        conn = connect(settings.database_url, autocommit=True)
         init_schema(conn)
         embedder = GeminiEmbedder(
             settings.google_api_key,

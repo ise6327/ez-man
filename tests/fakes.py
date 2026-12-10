@@ -12,8 +12,10 @@ class FakeEmbedder:
     def __init__(self, dim: int = 768) -> None:
         self.dim = dim
         self.queries: list[str] = []
+        self.documents_embedded = 0
 
     def embed_documents(self, title: str, texts: Sequence[str]) -> list[np.ndarray]:
+        self.documents_embedded += len(texts)
         return [self._vec(t) for t in texts]
 
     def embed_query(self, question: str) -> np.ndarray:

@@ -37,3 +37,9 @@ def test_overlap_must_be_smaller_than_size() -> None:
 
 def test_clean_text_collapses_whitespace() -> None:
     assert clean_text("a \t b\n\n\n\nc  ") == "a b\n\nc"
+
+
+def test_nul_bytes_are_removed() -> None:
+    assert chunk_page("WiFi\n\x00 optional\x00Internal card cage") == [
+        "WiFi\noptional Internal card cage"
+    ]

@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import Iterator
+from pathlib import Path
 
 import numpy as np
 import psycopg
@@ -19,13 +20,12 @@ DB_URL = os.environ.get("TEST_DATABASE_URL") or os.environ.get(
 @pytest.fixture
 def conn() -> Iterator[psycopg.Connection]:
     try:
-        c = connect(DB_URL)
+        c = connect(DB_URL, autocommit=True)
     except psycopg.OperationalError:
         pytest.skip("no Postgres available")
     init_schema(c)
     yield c
     c.execute("DELETE FROM documents WHERE filename LIKE 'test-%'")
-    c.commit()
     c.close()
 
 
@@ -62,3 +62,39 @@ def test_already_stored_matches_hash(conn: psycopg.Connection) -> None:
     store_document(conn, "test-hash.pdf", "t", 1, [PageChunk(1, 0, "x")], [unit(7)], "abc")
     assert already_stored(conn, "test-hash.pdf", "abc")
     assert not already_stored(conn, "test-hash.pdf", "different")
+
+
+def test_ingest_main_commits_and_then_skips(
+    conn: psycopg.Connection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: ingest must commit (checked from a second connection), then skip reruns."""
+    import pymupdf
+
+    from app.config import get_settings
+    from app.rag import ingest
+    from tests.fakes import FakeEmbedder
+
+    pdf = tmp_path / "test-e2e.pdf"
+    doc = pymupdf.open()
+    doc.new_page().insert_text((72, 72), "Replace the filter every three months.")
+    doc.save(pdf)
+    doc.close()
+
+    embedder = FakeEmbedder()
+    monkeypatch.setattr(ingest, "GeminiEmbedder", lambda *a, **k: embedder)
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+    get_settings.cache_clear()
+    try:
+        assert ingest.main([str(pdf)]) == 0
+        with connect(DB_URL) as other:  # only sees committed data
+            row = other.execute(
+                "SELECT count(*) FROM chunks c JOIN documents d ON d.id = c.document_id "
+                "WHERE d.filename = 'test-e2e.pdf'"
+            ).fetchone()
+        assert row == (1,)
+
+        embedder.documents_embedded = 0
+        assert ingest.main([str(pdf)]) == 0  # unchanged file: skipped
+        assert embedder.documents_embedded == 0
+    finally:
+        get_settings.cache_clear()

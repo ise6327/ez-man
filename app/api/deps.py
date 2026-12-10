@@ -14,9 +14,7 @@ from app.rag.retrieve import PgVectorRetriever
 @lru_cache
 def get_conn() -> psycopg.Connection:
     # autocommit: this connection only reads, and a failed query must not poison later ones.
-    conn = connect(get_settings().database_url)
-    conn.autocommit = True
-    return conn
+    return connect(get_settings().database_url, autocommit=True)
 
 
 @lru_cache

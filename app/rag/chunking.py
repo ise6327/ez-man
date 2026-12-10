@@ -11,7 +11,11 @@ _BLANK_LINES = re.compile(r"\n\s*\n+")
 
 
 def clean_text(text: str) -> str:
-    """Collapse runs of spaces and blank lines; PDF extraction produces lots of both."""
+    """Collapse runs of spaces and blank lines; PDF extraction produces lots of both.
+
+    Also replaces NUL characters, which some PDFs contain and Postgres text cannot store.
+    """
+    text = text.replace("\x00", " ")
     text = _WHITESPACE.sub(" ", text)
     text = _BLANK_LINES.sub("\n\n", text)
     return "\n".join(line.strip() for line in text.splitlines()).strip()
