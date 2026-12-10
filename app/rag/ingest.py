@@ -4,11 +4,14 @@ Usage:
     uv run python -m app.rag.ingest data/manuals/            # ingest every PDF in the folder
     uv run python -m app.rag.ingest data/manuals/x.pdf       # one file
     uv run python -m app.rag.ingest data/manuals/ --dry-run  # parse and chunk only, no API calls
+    uv run python -m app.rag.ingest data/manuals/ --force    # re-embed even unchanged files
 
-Re-ingesting a file replaces its chunks, so running this twice is safe.
+Files already stored with the same content are skipped (saves embedding quota).
+Re-ingesting a changed file replaces its chunks, so running this twice is safe.
 """
 
 import argparse
+import hashlib
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,6 +49,26 @@ def extract_chunks(path: Path, max_chars: int, overlap_chars: int) -> tuple[int,
     return page_count, chunks
 
 
+def file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def already_stored(conn: psycopg.Connection, filename: str, sha256: str) -> bool:
+    row = conn.execute(
+        """
+        SELECT 1 FROM documents d
+        WHERE d.filename = %s AND d.sha256 = %s
+          AND EXISTS (SELECT 1 FROM chunks c WHERE c.document_id = d.id)
+        """,
+        (filename, sha256),
+    ).fetchone()
+    return row is not None
+
+
 def store_document(
     conn: psycopg.Connection,
     filename: str,
@@ -53,16 +76,18 @@ def store_document(
     pages: int,
     chunks: list[PageChunk],
     vectors: list[np.ndarray],
+    sha256: str | None = None,
 ) -> None:
     with conn.transaction():
         row = conn.execute(
             """
-            INSERT INTO documents (filename, title, pages) VALUES (%s, %s, %s)
+            INSERT INTO documents (filename, title, pages, sha256) VALUES (%s, %s, %s, %s)
             ON CONFLICT (filename) DO UPDATE
-                SET title = EXCLUDED.title, pages = EXCLUDED.pages, uploaded_at = now()
+                SET title = EXCLUDED.title, pages = EXCLUDED.pages,
+                    sha256 = EXCLUDED.sha256, uploaded_at = now()
             RETURNING id
             """,
-            (filename, title, pages),
+            (filename, title, pages, sha256),
         ).fetchone()
         assert row is not None
         document_id = row[0]
@@ -87,7 +112,12 @@ def ingest_file(
     conn: psycopg.Connection | None,
     embedder: Embedder | None,
     dry_run: bool = False,
+    force: bool = False,
 ) -> int:
+    sha256 = file_sha256(path)
+    if conn is not None and not force and already_stored(conn, path.name, sha256):
+        print(f"{path.name}: already stored, skipping (use --force to re-embed)")
+        return 0
     pages, chunks = extract_chunks(path, settings.chunk_chars, settings.chunk_overlap_chars)
     empty_pages = pages - len({c.page for c in chunks})
     print(f"{path.name}: {pages} pages, {len(chunks)} chunks ({empty_pages} pages without text)")
@@ -96,7 +126,7 @@ def ingest_file(
     assert conn is not None and embedder is not None
     title = title_from_filename(path)
     vectors = embedder.embed_documents(title, [c.content for c in chunks])
-    store_document(conn, path.name, title, pages, chunks, vectors)
+    store_document(conn, path.name, title, pages, chunks, vectors, sha256)
     print(f"  stored {len(chunks)} chunks")
     return len(chunks)
 
@@ -111,6 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Ingest PDF manuals into pgvector.")
     parser.add_argument("path", type=Path, help="A PDF file or a folder of PDFs")
     parser.add_argument("--dry-run", action="store_true", help="Parse and chunk only")
+    parser.add_argument("--force", action="store_true", help="Re-embed unchanged files too")
     args = parser.parse_args(argv)
 
     pdfs = find_pdfs(args.path)
@@ -124,12 +155,22 @@ def main(argv: list[str] | None = None) -> int:
     if not args.dry_run:
         conn = connect(settings.database_url)
         init_schema(conn)
-        embedder = GeminiEmbedder(settings.google_api_key, settings.embed_model, settings.embed_dim)
+        embedder = GeminiEmbedder(
+            settings.google_api_key,
+            settings.embed_model,
+            settings.embed_dim,
+            texts_per_minute=settings.embed_texts_per_minute,
+        )
 
     total = 0
     for pdf in pdfs:
         total += ingest_file(
-            pdf, settings=settings, conn=conn, embedder=embedder, dry_run=args.dry_run
+            pdf,
+            settings=settings,
+            conn=conn,
+            embedder=embedder,
+            dry_run=args.dry_run,
+            force=args.force,
         )
     print(f"Done: {len(pdfs)} file(s), {total} chunks")
     if conn is not None:

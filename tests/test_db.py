@@ -54,3 +54,11 @@ def test_reingest_replaces_chunks(conn: psycopg.Connection) -> None:
         "WHERE d.filename = 'test-re.pdf'"
     ).fetchall()
     assert rows == [("new",)]
+
+
+def test_already_stored_matches_hash(conn: psycopg.Connection) -> None:
+    from app.rag.ingest import already_stored
+
+    store_document(conn, "test-hash.pdf", "t", 1, [PageChunk(1, 0, "x")], [unit(7)], "abc")
+    assert already_stored(conn, "test-hash.pdf", "abc")
+    assert not already_stored(conn, "test-hash.pdf", "different")

@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     embed_model: str = ""
     # Must match vector(768) in app/db/schema.sql. Changing it means re-embedding everything.
     embed_dim: int = 768
+    # Free tier allows 100 embedded texts per minute; set 0 on a paid key to disable pacing.
+    embed_texts_per_minute: int = 100
     database_url: str = "postgresql://ezman:ezman@localhost:5432/ezman"
 
     # Chunking is measured in characters (~4 chars per token), so 3200 chars is about 800 tokens.

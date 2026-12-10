@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS documents (
     pages       int  NOT NULL,
     uploaded_at timestamptz NOT NULL DEFAULT now()
 );
+-- Content hash lets ingest skip files that are already stored unchanged.
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS sha256 text;
 
 CREATE TABLE IF NOT EXISTS chunks (
     id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -49,3 +49,45 @@ def test_count_mismatch_raises(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_query_prefix() -> None:
     assert format_query("why E04?") == "task: question answering | query: why E04?"
+
+
+class FlakyModels(FakeModels):
+    def __init__(self, failures: int) -> None:
+        super().__init__()
+        self.failures = failures
+
+    def embed_content(self, model: str, contents: list[Any], config: Any) -> Any:
+        if self.failures:
+            self.failures -= 1
+            raise embed_module.errors.APIError(
+                429, {"error": {"message": "Quota exceeded. Please retry in 54.2s.", "code": 429}}
+            )
+        return super().embed_content(model, contents, config)
+
+
+def test_429_is_retried_after_suggested_delay(monkeypatch: pytest.MonkeyPatch) -> None:
+    slept: list[float] = []
+    models = FlakyModels(failures=1)
+    monkeypatch.setattr(
+        embed_module.genai, "Client", lambda api_key: SimpleNamespace(models=models)
+    )
+    embedder = GeminiEmbedder("key", "model", 2, sleep=slept.append)
+    assert len(embedder.embed_documents("m", ["a"])) == 1
+    assert slept == [pytest.approx(55.2)]
+
+
+def test_pacing_respects_texts_per_minute(monkeypatch: pytest.MonkeyPatch) -> None:
+    slept: list[float] = []
+    models = FakeModels()
+    monkeypatch.setattr(
+        embed_module.genai, "Client", lambda api_key: SimpleNamespace(models=models)
+    )
+    embedder = GeminiEmbedder("key", "model", 2, texts_per_minute=50, sleep=slept.append)
+    embedder.embed_documents("m", [str(i) for i in range(120)])
+    assert [len(c) for c in models.calls] == [50, 50, 20]
+    assert slept == [60.0, 60.0]
+
+
+def test_retry_delay_parsing() -> None:
+    assert embed_module.retry_delay("Please retry in 7s") == 7.0
+    assert embed_module.retry_delay("no hint") == 60.0
