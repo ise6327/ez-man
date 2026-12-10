@@ -9,7 +9,8 @@ Living status file. **Claude Code: update this at the end of every session.**
   `app/config.py` (pydantic-settings); docker-compose Postgres 16 + pgvector (extension auto-created by
   `docker/initdb/`); ruff + mypy (strict) + pytest config; one passing test; CI workflow in `.github/workflows/ci.yml`.
 - GitHub repo `ise6327/ez-man` (private) with CI green on first push.
-- Not done yet: manuals in `data/manuals/`.
+- Dev container (`Dockerfile.dev`, compose service `app`, profile `tools`) for running Python tooling on Windows; see D006.
+- Not done yet: manuals in `data/manuals/` (TOP-5300 has no manufacturer-posted copy; Philips CM10 main IFU/Service Guide still to find).
 - Project renamed from DocuMind to EZ Man (bucket names now `ez-man-docs-<env>`).
 
 ## Next step

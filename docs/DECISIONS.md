@@ -28,6 +28,12 @@ Neon's free tier is serverless Postgres, and pgvector + Postgres full-text enabl
 **Why:** Exact page citations matter more than slightly better context for technicians.
 **Revisit:** If multi-page questions score poorly in evals.
 
+### D006: Run Python tooling in a Linux dev container on Windows (2026-12-10)
+**Context:** Windows Smart App Control on the dev laptop blocks unsigned compiled wheels (PyMuPDF's `_mupdf.pyd`, mypy, `pytest.exe`).
+**Decision:** Add `Dockerfile.dev` and an `app` service (profile `tools`) in docker-compose; run tests, mypy and ingestion with `docker compose run --rm app ...`.
+**Why:** Keeps the planned stack (PyMuPDF), matches the Linux runtime on Lambda, and leaves Windows security settings untouched.
+**Trade-off:** Slightly slower feedback than native runs; first build downloads dependencies.
+
 ---
 <!-- Template
 ### D00X: Title (YYYY-MM-DD)

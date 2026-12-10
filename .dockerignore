@@ -1,0 +1,9 @@
+.venv
+.git
+data
+node_modules
+.mypy_cache
+.ruff_cache
+.pytest_cache
+_original_docs_backup
+.env

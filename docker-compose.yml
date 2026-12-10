@@ -15,5 +15,22 @@ services:
       interval: 5s
       retries: 10
 
+  app:
+    # Dev tooling container: `docker compose run --rm app uv run pytest` (see CLAUDE.md Commands)
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://ezman:ezman@db:5432/ezman
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:

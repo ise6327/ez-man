@@ -1,0 +1,16 @@
+# Linux dev container for running Python tooling (tests, mypy, ingestion) on any host OS.
+# Why: Windows Smart App Control blocks unsigned compiled wheels (PyMuPDF, mypy); Lambda runs Linux anyway.
+FROM python:3.12-slim
+
+RUN pip install --no-cache-dir uv
+
+WORKDIR /app
+# Keep the container's virtualenv outside the bind-mounted source so it never clashes with a host .venv.
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_LINK_MODE=copy \
+    PYTHONUNBUFFERED=1
+
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --locked --no-install-project
+
+CMD ["uv", "run", "pytest"]

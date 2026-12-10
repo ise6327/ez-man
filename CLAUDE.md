@@ -67,6 +67,7 @@ data/manuals/        # gitignored; public manuals only
 
 ## Commands (create these as the project grows; keep this list accurate)
 - `uv sync` — install deps
+- On Windows (Smart App Control blocks compiled wheels): `docker compose --profile tools build app`, then prefix commands with `docker compose run --rm app`, e.g. `docker compose run --rm app uv run pytest`
 - `docker compose up -d db` — local Postgres + pgvector
 - `uv run python -m app.rag.ingest data/manuals/` — ingest locally
 - `uv run uvicorn app.main:app --reload` — run API
