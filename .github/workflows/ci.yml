@@ -31,10 +31,10 @@ jobs:
         with:
           enable-cache: true
       - name: Install dependencies
-        run: uv sync --locked
+        run: uv sync --locked --all-groups
       - name: Lint
         run: uv run ruff check . && uv run ruff format --check .
       - name: Type check
-        run: uv run mypy app
+        run: uv run mypy app eval
       - name: Test
         run: uv run pytest

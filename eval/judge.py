@@ -7,6 +7,7 @@ free-tier rate limit slows a run down instead of breaking it.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import time
 from typing import Any, TypeVar
 
@@ -25,26 +26,29 @@ MAX_RETRIES = 6
 CORRECTNESS_PROMPT = """You grade answers given to biomedical equipment technicians.
 Compare the ANSWER with the REFERENCE, which was checked against the service manual.
 
-Give score 1 if the answer gives every fact the QUESTION asks for (values, units, limits,
-passwords, required steps) and nothing in it contradicts the reference.
-Give score 0 if a needed value or step is missing or wrong, or the answer refuses.
+Fill in two lists:
+- missing: facts in the REFERENCE that the QUESTION asks for but the ANSWER lacks. When the
+  question asks which values, settings or items apply, each one in the reference is needed.
+  When it asks how to do something, each action needed to finish the job is needed.
+- wrong: statements in the ANSWER that contradict the REFERENCE.
 
-- Ignore wording, order of unordered items, formatting and [file p.N] citation tags.
-- Extra detail that does not contradict the reference is fine.
-- Leaving out a side remark in the reference that the question did not ask for is fine.
+Do not list as missing: background, reasons, warnings, or follow-up advice that the question did
+not ask for, menu paths when only a value was asked for, or facts worded differently.
+Ignore formatting and extra correct detail. Leave a list empty if there is nothing to report.
 
 QUESTION: {question}
 
 REFERENCE: {reference}
 
-ANSWER: {answer}
+ANSWER: {answer}"""
 
-Give a one-sentence reason first, then the score."""
+# Stored with each verdict, so changing the prompt re-grades saved answers on the next run.
+CORRECTNESS_VERSION = hashlib.sha256(CORRECTNESS_PROMPT.encode()).hexdigest()[:10]
 
 
 class Verdict(BaseModel):
-    reason: str
-    score: int
+    missing: list[str]
+    wrong: list[str]
 
 
 class GeminiJudge(InstructorBaseRagasLLM):
@@ -92,7 +96,13 @@ class GeminiJudge(InstructorBaseRagasLLM):
 async def judge_correctness(judge: GeminiJudge, question: str, reference: str, answer: str) -> Any:
     prompt = CORRECTNESS_PROMPT.format(question=question, reference=reference, answer=answer)
     verdict = await judge.agenerate(prompt, Verdict)
-    return {"correct": int(verdict.score >= 1), "reason": verdict.reason}
+    # The score is computed from the lists: asked for a bare 0/1, the judge waved through gaps.
+    reason = [f"Missing: {m}" for m in verdict.missing] + [f"Wrong: {w}" for w in verdict.wrong]
+    return {
+        "correct": int(not reason),
+        "reason": " ".join(reason),
+        "judge_version": CORRECTNESS_VERSION,
+    }
 
 
 async def judge_faithfulness(

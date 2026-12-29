@@ -3,7 +3,7 @@
 Living status file. **Claude Code: update this at the end of every session.**
 
 ## Current status
-- Phase: **2 in progress** (evals): gold dataset reviewed; scoring script next
+- Phase: **2 in progress** (evals): baseline scored; one improvement experiment next
 - Last updated: 2026-12-29
 - Working: uv project (Python 3.12) with deps; FastAPI skeleton with `GET /health` and Mangum handler;
   `app/config.py` (pydantic-settings); docker-compose Postgres 16 + pgvector (extension auto-created by
@@ -15,8 +15,19 @@ Living status file. **Claude Code: update this at the end of every session.**
 - Project renamed from DocuMind to EZ Man (bucket names now `ez-man-docs-<env>`).
 
 ## Next step
-1. Write `eval/run_eval.py` (hit@5, MRR, correctness judge, faithfulness, refusal accuracy, latency, cost).
-2. Run and commit the baseline report.
+1. Ihsan confirms the 5 judge verdicts changed on review (end of `eval/results/2026-12-29-baseline.md`).
+2. First improvement: fix combined citations (below) and make the prompt cover every table row and step; re-run evals.
+
+## Baseline findings (2026-12-29)
+- 34/39 correct after review, 8/8 refusals, page found 38/39. Of the 5 failures, 4 are generation (incomplete or
+  misread answers) and 1 is retrieval (q038, second page missed).
+- Bug: the model sometimes cites two pages in one tag, `[a.pdf p.41, a.pdf p.42]`. `CITATION_RE` does not match it, so
+  that sentence loses its source (seen in q006 and q034). The raw tag was confirmed by re-asking the model.
+- Ragas faithfulness is noisy with Flash-Lite: q032 scores 0.0 twice although the answer quotes p.50, and q022 went from
+  0.0 to 1.0 on a re-run. Treat 0.91 as a floor and compare runs, not single items.
+- `/ask` has no retry: Gemini returned several 503 "high demand" errors during the run. Handle before deploying.
+- Chunk size: 330 chunks for 327 pages, so nearly every page is already one chunk. Going above 800 tokens changes little.
+- Threshold 0.55 never triggers (lowest top score 0.66); all 8 refusals came from the LLM.
 
 ## Gold dataset (drafted 2026-12-11, reviewed by Ihsan 2026-12-29)
 - 47 items: 21 factual, 5 procedural, 7 troubleshooting, 6 multi-page, 8 unanswerable.

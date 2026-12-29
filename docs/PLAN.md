@@ -38,9 +38,9 @@ Tick boxes as you go.
 ## Phase 2 — Evals (week 3). This is the most important phase for hiring
 See `docs/EVALS.md`.
 - [x] Write 30–50 gold Q&A pairs in `eval/dataset.jsonl` (incl. ~8 unanswerable questions): 47, reviewed by Ihsan 2026-12-29
-- [ ] `run_eval.py`: retrieval hit@5, MRR, answer correctness (LLM-as-judge), faithfulness (Ragas),
+- [x] `run_eval.py`: retrieval hit@5, MRR, answer correctness (LLM-as-judge), faithfulness (Ragas),
       refusal accuracy, p50/p95 latency, avg cost per question
-- [ ] Write the report to `eval/results/YYYY-MM-DD.md`; commit the baseline
+- [x] Write the report to `eval/results/YYYY-MM-DD.md`; commit the baseline
 - [ ] Run one experiment (e.g. chunk size 500 vs 800 vs 1200) and record the result in DECISIONS.md
 - [ ] Optional: Langfuse tracing on `/ask`
 

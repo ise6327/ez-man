@@ -29,10 +29,17 @@ from app.rag.generate import CITATION_RE, GeminiLLM, answer_question
 from app.rag.prompts import SYSTEM_PROMPT
 from app.rag.retrieve import PgVectorRetriever, RetrievedChunk
 from eval.dataset import DATASET_PATH, GoldItem, load_dataset
-from eval.judge import RETRYABLE, GeminiJudge, judge_correctness, judge_faithfulness
+from eval.judge import (
+    CORRECTNESS_VERSION,
+    RETRYABLE,
+    GeminiJudge,
+    judge_correctness,
+    judge_faithfulness,
+)
 from eval.metrics import all_pages_found, first_hit_rank, mean, percentile, reciprocal_rank
 
 RESULTS = Path(__file__).parent / "results"
+REVIEWS = Path(__file__).parent / "reviews.jsonl"
 Row = dict[str, Any]
 
 # Paid-tier USD per 1M tokens for the current LLM_MODEL / EMBED_MODEL, from
@@ -51,6 +58,21 @@ class RecordingRetriever:
     def search(self, query_vector: np.ndarray, k: int) -> list[RetrievedChunk]:
         self.last = self._inner.search(query_vector, k)
         return self.last
+
+
+def load_reviews(path: Path = REVIEWS) -> dict[tuple[str, str], Row]:
+    """Human checks of judge verdicts, keyed by question and exact answer text.
+
+    A new answer to the same question never inherits an old review.
+    """
+    if not path.exists():
+        return {}
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return {(r["id"], r["answer_sha"]): r for r in map(json.loads, filter(None, lines))}
+
+
+def answer_sha(answer: str) -> str:
+    return hashlib.sha256(answer.encode()).hexdigest()[:10]
 
 
 def run_config(s: Settings, judge_model: str, chunks: int) -> Row:
@@ -156,17 +178,21 @@ async def collect_verdicts(
     async def score(item: GoldItem) -> None:
         row = rows[item.id]
         # Refusals need no judge: right for unanswerable items, wrong for the rest.
-        if not row["found"] or "correct" in row:
+        if not row["found"]:
             return
         clean = CITATION_RE.sub("", row["answer"])
-        verdict: Row = {}
-        if item.answer is not None:
-            verdict = await judge_correctness(judge, item.question, item.answer, clean)
-        faith = await judge_faithfulness(judge, item.question, clean, row["contexts"])
-        row = {**row, "correct": 0, **verdict, "faithfulness": None if math.isnan(faith) else faith}
+        updates: Row = {}
+        if item.answer is not None and row.get("judge_version") != CORRECTNESS_VERSION:
+            updates = await judge_correctness(judge, item.question, item.answer, clean)
+        if "faithfulness" not in row:
+            faith = await judge_faithfulness(judge, item.question, clean, row["contexts"])
+            updates["faithfulness"] = None if math.isnan(faith) else faith
+        if not updates:
+            return
+        row = {**row, **updates}
         rows[item.id] = row
         append(raw, row)
-        print(f"{item.id} correct={row['correct']} faithfulness={faith:.2f}", flush=True)
+        print(f"{item.id} correct={row.get('correct')} {row.get('reason', '')}", flush=True)
 
     await asyncio.gather(*(score(i) for i in items))
 
@@ -180,16 +206,18 @@ def cost_usd(item: GoldItem, row: Row) -> float:
     ) / 1e6
 
 
-def score_item(item: GoldItem, row: Row) -> Row:
-    out: Row = {"item": item, "row": row, "cost": cost_usd(item, row)}
+def score_item(item: GoldItem, row: Row, reviews: dict[tuple[str, str], Row]) -> Row:
+    review = reviews.get((item.id, answer_sha(row["answer"])))
+    out: Row = {"item": item, "row": row, "cost": cost_usd(item, row), "review": review}
     if not item.answerable or item.source is None:
-        return {**out, "ok": not row["found"]}
+        return {**out, "ok": not row["found"], "judge_ok": not row["found"]}
     gold = [(item.source.document, p) for p in item.source.pages]
     pages = [(d, p) for d, p, _ in row["retrieved"]]
     cited = [(d, p) for d, p in row["citations"]]
     return {
         **out,
-        "ok": bool(row.get("correct", 0)),
+        "judge_ok": bool(row.get("correct", 0)),
+        "ok": bool(review["correct"] if review else row.get("correct", 0)),
         "rank": first_hit_rank(pages, gold),
         "all_pages": all_pages_found(pages, gold),
         "cited_gold": first_hit_rank(cited, gold) is not None,
@@ -228,7 +256,8 @@ def render(name: str, config: Row, scored: list[Row]) -> str:
         f"| Retrieval hit@{k} (any gold page) | {share(ans, lambda s: s['rank'] is not None)} |",
         f"| All gold pages in top {k} (multi-page) | {share(multi, lambda s: s['all_pages'])} |",
         f"| MRR | {mean([reciprocal_rank(s['rank']) for s in ans]):.2f} |",
-        f"| Answer correctness | {share(ans, lambda s: s['ok'])} |",
+        f"| Answer correctness (after review) | {share(ans, lambda s: s['ok'])} |",
+        f"| Answer correctness (LLM judge alone) | {share(ans, lambda s: s['judge_ok'])} |",
         f"| Faithfulness (Ragas, answered items) | {mean(faith):.2f} |",
         f"| Citation accuracy (answered items) | {share(answered, lambda s: s['cited_gold'])} |",
         f"| Refusal accuracy (unanswerable) | {share(una, lambda s: s['ok'])} |",
@@ -237,7 +266,7 @@ def render(name: str, config: Row, scored: list[Row]) -> str:
         f"| Latency p95 | {percentile(latency, 95):.1f} s |",
         f"| Cost per question (paid-tier prices) | ${mean([s['cost'] for s in scored]):.5f} |",
         "",
-        "## Correctness by type",
+        "## Correctness by type (after review)",
         "",
         "| Type | Correct |",
         "|---|---|",
@@ -252,9 +281,17 @@ def render(name: str, config: Row, scored: list[Row]) -> str:
     if not failures:
         lines.append("None.")
     for s in failures:
-        reason = s["row"].get("reason", "")
+        reason = s["review"]["note"] if s["review"] else s["row"].get("reason", "")
+        lines.append(f"- **{s['item'].id}** {s['item'].question} *{diagnose(s)}.* {reason}")
+
+    overruled = [s for s in ans if s["ok"] != s["judge_ok"]]
+    if overruled:
+        lines += ["", "## Judge verdicts changed on review", ""]
+    for s in overruled:
+        verdict = "correct" if s["ok"] else "wrong"
         lines.append(
-            f"- **{s['item'].id}** {s['item'].question} **{diagnose(s)}.** {reason}".rstrip()
+            f"- **{s['item'].id}** counted as {verdict}. {s['review']['note']} "
+            f"(Review: {s['review']['by']})"
         )
 
     def top(rows: list[Row]) -> str:
@@ -301,7 +338,8 @@ def main() -> None:
     judge = GeminiJudge(s.google_api_key, judge_model, args.rpm)
     asyncio.run(collect_verdicts(items, rows, raw, judge))
 
-    report = render(args.name, config, [score_item(i, rows[i.id]) for i in items])
+    reviews = load_reviews()
+    report = render(args.name, config, [score_item(i, rows[i.id], reviews) for i in items])
     if args.only:
         print(report)
         return

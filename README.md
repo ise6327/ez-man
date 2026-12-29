@@ -23,7 +23,10 @@ Terraform · GitHub Actions (OIDC) · React
 <!-- Phase 2: fill from eval/results -->
 | Config | Hit@5 | Correctness | Faithfulness | Refusal acc. | p95 latency | Cost/q |
 |---|---|---|---|---|---|---|
-| Baseline | | | | | | |
+| [Baseline](eval/results/2026-12-29-baseline.md) | 97% | 87% | 0.91 | 100% | 2.6 s | $0.0011 |
+
+47 questions: 39 answerable, 8 not covered by the manuals. Correctness is an LLM judge's verdict with failures
+reviewed by hand (judge alone: 74%).
 
 Methodology: [docs/EVALS.md](docs/EVALS.md)
 
