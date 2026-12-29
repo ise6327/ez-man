@@ -34,6 +34,7 @@ from eval.judge import (
     GeminiJudge,
     judge_correctness,
     judge_faithfulness,
+    stop_if_daily_quota,
     verdict_version,
 )
 from eval.metrics import all_pages_found, first_hit_rank, mean, percentile, reciprocal_rank
@@ -119,6 +120,7 @@ def with_retry(fn: Callable[[], Row]) -> Row:
         try:
             return fn()
         except errors.APIError as exc:
+            stop_if_daily_quota(exc)
             if exc.code not in RETRYABLE or attempt == 5:
                 raise
             wait = retry_delay(str(exc)) + 1 if exc.code == 429 else 5.0 * (attempt + 1)

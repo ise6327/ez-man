@@ -23,6 +23,13 @@ T = TypeVar("T", bound=BaseModel)
 RETRYABLE = {429, 500, 503}
 MAX_RETRIES = 6
 
+
+def stop_if_daily_quota(exc: errors.APIError) -> None:
+    """Per-minute limits are worth waiting for; the daily one is not."""
+    if "PerDay" in str(exc):
+        raise SystemExit("Daily free-tier quota used up. Rerun the same command tomorrow.")
+
+
 CORRECTNESS_PROMPT = """You grade answers given to biomedical equipment technicians.
 Compare the ANSWER with the REFERENCE, which was checked against the service manual.
 
@@ -80,6 +87,7 @@ class GeminiJudge(InstructorBaseRagasLLM):
                 )
                 return response_model.model_validate_json(response.text or "")
             except errors.APIError as exc:
+                stop_if_daily_quota(exc)
                 if exc.code not in RETRYABLE or attempt == MAX_RETRIES:
                     raise
                 wait = retry_delay(str(exc)) + 1 if exc.code == 429 else 5.0 * (attempt + 1)

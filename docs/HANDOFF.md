@@ -15,14 +15,22 @@ Living status file. **Claude Code: update this at the end of every session.**
 - Project renamed from DocuMind to EZ Man (bucket names now `ez-man-docs-<env>`).
 
 ## Next step
-1. Ihsan confirms the 5 judge verdicts changed on review (end of `eval/results/2026-12-29-baseline.md`).
-2. First improvement: fix combined citations (below) and make the prompt cover every table row and step; re-run evals.
+1. Finish grading run `complete-answers` (all 47 answers saved; the daily Gemini quota ran out after 13 verdicts):
+   `uv run --group eval python -m eval.run_eval --name complete-answers`. Then review, commit the report, update README.
+2. Next experiment: add the following page to the context, for procedures that cross pages (q038).
+
+## Experiment 1: complete answers (2026-12-29, provisional)
+- Change: prompt asks for every table row, prerequisite, step and conflicting value; combined citation tags are now kept.
+- Hand grading by Claude: 36/39 (baseline 33/39), 8/8 refusals, no wrong refusals. Fixed q005, q008, q011, q039.
+  Still wrong: q016 (OCR table shows only "MC"), q038 (p.92 not retrieved). New failure: q020 drops "ask for service".
+- Cost of it: output tokens up about 30%, and some answers are long-winded (q011 lists six rows for two values).
+- The prompt was written after seeing these failures, so the gain may be smaller on new questions.
 
 ## Baseline findings (2026-12-29)
-- 34/39 correct after review, 8/8 refusals, page found 38/39. Of the 5 failures, 4 are generation (incomplete or
+- 33/39 correct after Ihsan's review, 8/8 refusals, page found 39/39. Of the 6 failures, 5 are generation (incomplete or
   misread answers) and 1 is retrieval (q038, second page missed).
-- Bug: the model sometimes cites two pages in one tag, `[a.pdf p.41, a.pdf p.42]`. `CITATION_RE` does not match it, so
-  that sentence loses its source (seen in q006 and q034). The raw tag was confirmed by re-asking the model.
+- Bug (fixed): the model sometimes cites two pages in one tag, `[a.pdf p.41, a.pdf p.42]`. `CITATION_RE` did not match it, so
+  that sentence lost its source (seen in q006 and q034). The raw tag was confirmed by re-asking the model.
 - Ragas faithfulness is noisy with Flash-Lite: q032 scores 0.0 twice although the answer quotes p.50, and q022 went from
   0.0 to 1.0 on a re-run. Treat 0.91 as a floor and compare runs, not single items.
 - `/ask` has no retry: Gemini returned several 503 "high demand" errors during the run. Handle before deploying.
