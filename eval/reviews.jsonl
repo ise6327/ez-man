@@ -1,10 +1,10 @@
-{"id": "q005", "answer_sha": "e6aa886b82", "correct": 0, "by": "Claude, to be confirmed by Ihsan", "note": "Generation: skips the caution to do electrical safety and battery tests first."}
-{"id": "q006", "answer_sha": "ee9c167026", "correct": 1, "by": "Claude, to be confirmed by Ihsan", "note": "The manual disagrees with itself: 10.8 V on p.53, 3.7 V in the parts lists (p.67-72). The answer reports both."}
-{"id": "q008", "answer_sha": "36f5b1fb1b", "correct": 0, "by": "Claude, to be confirmed by Ihsan", "note": "Generation: names the two calibrations but not how to do them, nor the repeat test."}
-{"id": "q011", "answer_sha": "b3f1c2f8af", "correct": 0, "by": "Claude, to be confirmed by Ihsan", "note": "Generation: the limits table is split across p.50 and p.51. Both were retrieved, but the 10 mA rows were ignored."}
-{"id": "q016", "answer_sha": "a58d009a13", "correct": 0, "by": "Claude, to be confirmed by Ihsan", "note": "Generation: leaves out Manual Control mode, which the garbled OCR table shows only as 'MC'."}
-{"id": "q024", "answer_sha": "be8ce26255", "correct": 1, "by": "Claude, to be confirmed by Ihsan", "note": "The yearly interval was not asked for."}
-{"id": "q031", "answer_sha": "8de640de59", "correct": 1, "by": "Claude, to be confirmed by Ihsan", "note": "Quotes the manual's own wording; same limit as the reference."}
-{"id": "q033", "answer_sha": "e6ee18c8fd", "correct": 1, "by": "Claude, to be confirmed by Ihsan", "note": "Answered from the appendix (p.192), which gives the same CF limits and adds BF. Gold pages should probably include it."}
-{"id": "q038", "answer_sha": "4f26099bb9", "correct": 0, "by": "Claude, to be confirmed by Ihsan", "note": "Retrieval: p.92 was not in the top 5, so selecting the file and restarting are missing."}
-{"id": "q039", "answer_sha": "5ee6f1a91a", "correct": 1, "by": "Claude, to be confirmed by Ihsan", "note": "All listed tools are there; the ESD wristband is a separate warning on the same page."}
+{"id": "q005", "answer_sha": "e6aa886b82", "correct": 0, "by": "Claude", "note": "Generation: skips the caution to do electrical safety and battery tests first."}
+{"id": "q006", "answer_sha": "ee9c167026", "correct": 1, "by": "Ihsan", "note": "Confirmed: the manual gives 10.8 V in the battery section and 3.7 V in the parts lists. The manufacturer should clarify."}
+{"id": "q008", "answer_sha": "36f5b1fb1b", "correct": 0, "by": "Claude", "note": "Generation: names the two calibrations but not how to do them, nor the repeat test."}
+{"id": "q011", "answer_sha": "b3f1c2f8af", "correct": 0, "by": "Claude", "note": "Generation: the limits table is split across p.50 and p.51. Both were retrieved, but the 10 mA rows were ignored."}
+{"id": "q016", "answer_sha": "a58d009a13", "correct": 0, "by": "Claude", "note": "Generation: leaves out Manual Control mode, which the garbled OCR table shows only as 'MC'."}
+{"id": "q024", "answer_sha": "be8ce26255", "correct": 1, "by": "Ihsan", "note": "Confirmed: the yearly interval was not asked for, and the answer covers preparation, inspection and calibration."}
+{"id": "q031", "answer_sha": "8de640de59", "correct": 1, "by": "Ihsan", "note": "Confirmed: gives all the steps and the limit."}
+{"id": "q033", "answer_sha": "e6ee18c8fd", "correct": 1, "by": "Ihsan", "note": "Confirmed: a good answer gives both CF and BF limits, as this one does."}
+{"id": "q038", "answer_sha": "4f26099bb9", "correct": 0, "by": "Claude", "note": "Retrieval: p.92 was not in the top 5, so selecting the file and restarting are missing."}
+{"id": "q039", "answer_sha": "5ee6f1a91a", "correct": 0, "by": "Ihsan", "note": "Generation: leaves out the ESD wristband or gloves, which is on the same page."}

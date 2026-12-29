@@ -30,11 +30,11 @@ from app.rag.prompts import SYSTEM_PROMPT
 from app.rag.retrieve import PgVectorRetriever, RetrievedChunk
 from eval.dataset import DATASET_PATH, GoldItem, load_dataset
 from eval.judge import (
-    CORRECTNESS_VERSION,
     RETRYABLE,
     GeminiJudge,
     judge_correctness,
     judge_faithfulness,
+    verdict_version,
 )
 from eval.metrics import all_pages_found, first_hit_rank, mean, percentile, reciprocal_rank
 
@@ -99,7 +99,10 @@ def load_raw(path: Path, config: Row) -> dict[str, Row]:
         path.write_text(json.dumps({"config": config}) + "\n", encoding="utf-8")
         return {}
     lines = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
-    if lines[0]["config"] != config:
+    # A changed dataset is fine: edited reference answers are re-graded, not asked again.
+    # If you reword a question itself, use a new --name.
+    old = {**lines[0]["config"], "dataset": config["dataset"]}
+    if old != config:
         raise SystemExit(f"{path} was made with other settings. Use a new --name.")
     # Later lines win: a judged row is appended after its unjudged version.
     return {r["id"]: r for r in lines[1:]}
@@ -182,7 +185,7 @@ async def collect_verdicts(
             return
         clean = CITATION_RE.sub("", row["answer"])
         updates: Row = {}
-        if item.answer is not None and row.get("judge_version") != CORRECTNESS_VERSION:
+        if item.answer is not None and row.get("judge_version") != verdict_version(item.answer):
             updates = await judge_correctness(judge, item.question, item.answer, clean)
         if "faithfulness" not in row:
             faith = await judge_faithfulness(judge, item.question, clean, row["contexts"])

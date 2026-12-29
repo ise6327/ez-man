@@ -42,8 +42,10 @@ REFERENCE: {reference}
 
 ANSWER: {answer}"""
 
-# Stored with each verdict, so changing the prompt re-grades saved answers on the next run.
-CORRECTNESS_VERSION = hashlib.sha256(CORRECTNESS_PROMPT.encode()).hexdigest()[:10]
+
+def verdict_version(reference: str) -> str:
+    """Changes with the prompt or the reference answer; either makes an old verdict stale."""
+    return hashlib.sha256((CORRECTNESS_PROMPT + reference).encode()).hexdigest()[:10]
 
 
 class Verdict(BaseModel):
@@ -101,7 +103,7 @@ async def judge_correctness(judge: GeminiJudge, question: str, reference: str, a
     return {
         "correct": int(not reason),
         "reason": " ".join(reason),
-        "judge_version": CORRECTNESS_VERSION,
+        "judge_version": verdict_version(reference),
     }
 
 
