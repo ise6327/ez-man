@@ -11,6 +11,6 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     PYTHONUNBUFFERED=1
 
 COPY pyproject.toml uv.lock .python-version ./
-RUN uv sync --locked --no-install-project
+RUN uv sync --locked --all-groups --no-install-project
 
 CMD ["uv", "run", "pytest"]

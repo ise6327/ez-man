@@ -72,7 +72,7 @@ data/manuals/        # gitignored; public manuals only
 - `uv run python -m app.rag.ingest data/manuals/` — ingest locally (add `--dry-run` to parse/chunk without API calls)
 - `uv run uvicorn app.main:app --reload` — run API
 - `uv run pytest` / `uv run ruff check . && uv run ruff format --check .` / `uv run mypy app`
-- `uv run python eval/run_eval.py` — run evals, writes `eval/results/<date>.md`
+- `uv run --group eval python -m eval.run_eval --name <run>` — run evals, writes `eval/results/<date>-<run>.md`; rerun the same name to resume
 - `cd infra && terraform plan -var-file=dev.tfvars`
 
 ## Rules for Claude Code

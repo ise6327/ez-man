@@ -68,7 +68,9 @@ class GeminiLLM:
         if meta is not None:
             usage = {
                 "input_tokens": meta.prompt_token_count or 0,
-                "output_tokens": meta.candidates_token_count or 0,
+                # Thinking tokens are billed as output but reported separately.
+                "output_tokens": (meta.candidates_token_count or 0)
+                + (meta.thoughts_token_count or 0),
             }
         return LLMResult(text=(response.text or "").strip(), usage=usage)
 
