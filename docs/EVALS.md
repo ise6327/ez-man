@@ -13,6 +13,8 @@ One JSON object per line:
 - Mix of types: `factual` (a single value), `procedural` (steps), `troubleshooting` (error code → action),
   `multi-page`, and **~8 `unanswerable`** questions (plausible, but not in any manual)
 - Write them *before* tuning, so you don't overfit to the system
+- `pages` are **1-based PDF page indexes** (same as `chunks.page`), not the printed page labels
+- Unanswerable items use `"answer": null, "source": null`; the schema is enforced by `eval/dataset.py`
 
 ## Metrics
 | Metric | What it measures | How |

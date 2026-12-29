@@ -3,8 +3,8 @@
 Living status file. **Claude Code: update this at the end of every session.**
 
 ## Current status
-- Phase: **1 complete** (core RAG, local); Phase 2 (evals) next
-- Last updated: 2026-12-10
+- Phase: **2 in progress** (evals): gold dataset reviewed; scoring script next
+- Last updated: 2026-12-29
 - Working: uv project (Python 3.12) with deps; FastAPI skeleton with `GET /health` and Mangum handler;
   `app/config.py` (pydantic-settings); docker-compose Postgres 16 + pgvector (extension auto-created by
   `docker/initdb/`); ruff + mypy (strict) + pytest config; one passing test; CI workflow in `.github/workflows/ci.yml`.
@@ -15,7 +15,24 @@ Living status file. **Claude Code: update this at the end of every session.**
 - Project renamed from DocuMind to EZ Man (bucket names now `ez-man-docs-<env>`).
 
 ## Next step
-Phase 2 in `docs/PLAN.md`: write 30–50 gold Q&A pairs in `eval/dataset.jsonl` (incl. ~8 unanswerable), then `eval/run_eval.py`.
+1. Write `eval/run_eval.py` (hit@5, MRR, correctness judge, faithfulness, refusal accuracy, latency, cost).
+2. Run and commit the baseline report.
+
+## Gold dataset (drafted 2026-12-11, reviewed by Ihsan 2026-12-29)
+- 47 items: 21 factual, 5 procedural, 7 troubleshooting, 6 multi-page, 8 unanswerable.
+  Masimo 13, Atom 12, Mindray 14 answerable.
+- Drafted by reading page text straight from the PDFs (PyMuPDF), not through the RAG system, so it isn't
+  biased toward what retrieval finds. Written before any tuning.
+- `pages` are 1-based PDF page indexes (what ingest stores), not printed labels. Mindray: printed "4-1" = PDF 35;
+  Atom: printed page + 1.
+- Unanswerable mix: 6 near-misses about our devices (topic plausible, fact absent) + 2 off-topic devices.
+- `eval/dataset.py` validates the schema; `tests/test_eval_dataset.py` checks mix, unique ids and that every
+  cited page exists and has text (skipped in CI where manuals are absent).
+- Avoided Atom pages where the OCR is garbled (e.g. the 40% O2 check on p.34).
+- 2026-12-29: every item re-checked against the extracted page text. Added missing pages where the same answer
+  is repeated (q007, q027, q032, q033) and the final steps to q038. Ihsan checked all items and
+  adjusted q030 and q034.
+- `pages` can list alternatives (any one is enough) or parts (`multi-page`: all are needed). Score them accordingly.
 
 ## Phase 1 results (2026-12-10, local on Windows via dev container)
 - Ingested 3 manuals: 330 chunks (Atom 58, Masimo 71, Mindray 201). Rerun skips unchanged files (sha256), 0 API calls.
@@ -58,6 +75,7 @@ Plan first, wait for my OK, implement, test, update HANDOFF.md.
 | 2026-12-10 | 0 | Scaffold, local DB, lint/type/test config, CI workflow; renamed to EZ Man | Repo, CI green, manuals |
 | 2026-12-10 | 0 | Dev container for Windows (D006), 3 manuals added; Phase 0 done | Phase 1 schema + ingest |
 | 2026-12-10 | 1 | Schema, ingest, retrieval, cited generation, /ask, /documents; 7/7 verified answers + 1 refusal | Phase 2 evals |
+| 2026-12-11 | 2 | Drafted 47-item gold dataset + loader + validation tests | Review dataset, then run_eval.py |
 
 ## Open questions
 - Final choice of manuals (aim for 3–5 different device types)
