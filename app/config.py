@@ -3,7 +3,9 @@
 Model IDs are deliberately not hardcoded: they change often, so they live in .env.
 """
 
+import os
 from functools import lru_cache
+from typing import Any
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -32,6 +34,26 @@ class Settings(BaseSettings):
     langfuse_enabled: bool = False
 
 
+SECRET_NAMES = ("GOOGLE_API_KEY", "DATABASE_URL")
+
+
+def load_ssm_secrets(prefix: str, client: Any = None) -> dict[str, str]:
+    """Read the secrets from SSM Parameter Store, decrypted. Returned as Settings field names."""
+    if client is None:
+        import boto3  # part of the Lambda base image; not needed anywhere else
+
+        client = boto3.client("ssm")
+    result = client.get_parameters(
+        Names=[f"{prefix}/{name}" for name in SECRET_NAMES], WithDecryption=True
+    )
+    if result["InvalidParameters"]:
+        raise RuntimeError(f"Missing SSM parameters: {result['InvalidParameters']}")
+    return {p["Name"].rsplit("/", 1)[1].lower(): p["Value"] for p in result["Parameters"]}
+
+
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    # Only the Lambda sets SSM_PREFIX. Reading here keeps secrets out of its visible config.
+    prefix = os.environ.get("SSM_PREFIX")
+    secrets: dict[str, Any] = dict(load_ssm_secrets(prefix)) if prefix else {}
+    return Settings(**secrets)

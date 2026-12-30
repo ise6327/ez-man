@@ -15,7 +15,11 @@ def connect(database_url: str, autocommit: bool = False) -> psycopg.Connection:
     commits on exit. Without it, any earlier query opens an implicit transaction and those
     blocks become savepoints that are thrown away unless conn.commit() is called.
     """
-    conn = psycopg.connect(database_url, autocommit=autocommit)
+    # prepare_threshold=None: Neon's pooled address shares server connections between clients,
+    # and server-side prepared statements belong to one server connection.
+    conn = psycopg.connect(
+        database_url, autocommit=autocommit, connect_timeout=10, prepare_threshold=None
+    )
     # The extension must exist before register_vector can look up the type.
     conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
     conn.commit()

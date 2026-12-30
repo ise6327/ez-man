@@ -10,11 +10,26 @@ from app.rag.embed import GeminiEmbedder
 from app.rag.generate import GeminiLLM
 from app.rag.retrieve import PgVectorRetriever
 
+_conn: psycopg.Connection | None = None
 
-@lru_cache
+
 def get_conn() -> psycopg.Connection:
+    """One connection, reused between requests and replaced when it has died.
+
+    Neon goes to sleep after 5 idle minutes and drops its connections, while a Lambda can stay
+    warm for longer. Without the check, the first question after a quiet spell would fail.
+    """
+    global _conn
+    if _conn is not None:
+        try:
+            _conn.execute("SELECT 1")
+            return _conn
+        except psycopg.OperationalError:
+            _conn.close()
+            _conn = None
     # autocommit: this connection only reads, and a failed query must not poison later ones.
-    return connect(get_settings().database_url, autocommit=True)
+    _conn = connect(get_settings().database_url, autocommit=True)
+    return _conn
 
 
 @lru_cache
