@@ -3,8 +3,8 @@
 Living status file. **Claude Code: update this at the end of every session.**
 
 ## Current status
-- Phase: **1 complete** (core RAG, local); Phase 2 (evals) next
-- Last updated: 2026-12-10
+- Phase: **2 in progress** (evals): baseline and first improvement done; Phase 3 or one more experiment next
+- Last updated: 2026-12-30
 - Working: uv project (Python 3.12) with deps; FastAPI skeleton with `GET /health` and Mangum handler;
   `app/config.py` (pydantic-settings); docker-compose Postgres 16 + pgvector (extension auto-created by
   `docker/initdb/`); ruff + mypy (strict) + pytest config; one passing test; CI workflow in `.github/workflows/ci.yml`.
@@ -15,7 +15,42 @@ Living status file. **Claude Code: update this at the end of every session.**
 - Project renamed from DocuMind to EZ Man (bucket names now `ez-man-docs-<env>`).
 
 ## Next step
-Phase 2 in `docs/PLAN.md`: write 30–50 gold Q&A pairs in `eval/dataset.jsonl` (incl. ~8 unanswerable), then `eval/run_eval.py`.
+1. Ihsan decides: one more experiment (add the page after each match, for q038) or start Phase 3 (AWS).
+2. Before deploying: retry on Gemini 503 in `/ask`, and re-measure p95 latency.
+
+## Experiment 1: complete answers (2026-12-30, see D009)
+- Change: prompt asks for every table row, prerequisite, step and conflicting value; combined citation tags are now kept.
+- 36/39 (baseline 33/39); hand grading and the LLM judge agree on every item, 8/8 refusals, no wrong refusals. Fixed q005, q008, q011, q039.
+  Still wrong: q016 (OCR table shows only "MC"), q038 (p.92 not retrieved). New failure: q020 drops "ask for service".
+- Cost of it: output tokens up about 30%, and some answers are long-winded (q011 lists six rows for two values).
+- The prompt was written after seeing these failures, so the gain may be smaller on new questions.
+
+## Baseline findings (2026-12-29)
+- 33/39 correct after Ihsan's review, 8/8 refusals, page found 39/39. Of the 6 failures, 5 are generation (incomplete or
+  misread answers) and 1 is retrieval (q038, second page missed).
+- Bug (fixed): the model sometimes cites two pages in one tag, `[a.pdf p.41, a.pdf p.42]`. `CITATION_RE` did not match it, so
+  that sentence lost its source (seen in q006 and q034). The raw tag was confirmed by re-asking the model.
+- Ragas faithfulness is noisy with Flash-Lite: q032 scores 0.0 twice although the answer quotes p.50, and q022 went from
+  0.0 to 1.0 on a re-run. Treat 0.91 as a floor and compare runs, not single items.
+- `/ask` has no retry: Gemini returned several 503 "high demand" errors during the run. Handle before deploying.
+- Chunk size: 330 chunks for 327 pages, so nearly every page is already one chunk. Going above 800 tokens changes little.
+- Threshold 0.55 never triggers (lowest top score 0.66); all 8 refusals came from the LLM.
+
+## Gold dataset (drafted 2026-12-11, reviewed by Ihsan 2026-12-29)
+- 47 items: 21 factual, 5 procedural, 7 troubleshooting, 6 multi-page, 8 unanswerable.
+  Masimo 13, Atom 12, Mindray 14 answerable.
+- Drafted by reading page text straight from the PDFs (PyMuPDF), not through the RAG system, so it isn't
+  biased toward what retrieval finds. Written before any tuning.
+- `pages` are 1-based PDF page indexes (what ingest stores), not printed labels. Mindray: printed "4-1" = PDF 35;
+  Atom: printed page + 1.
+- Unanswerable mix: 6 near-misses about our devices (topic plausible, fact absent) + 2 off-topic devices.
+- `eval/dataset.py` validates the schema; `tests/test_eval_dataset.py` checks mix, unique ids and that every
+  cited page exists and has text (skipped in CI where manuals are absent).
+- Avoided Atom pages where the OCR is garbled (e.g. the 40% O2 check on p.34).
+- 2026-12-29: every item re-checked against the extracted page text. Added missing pages where the same answer
+  is repeated (q007, q027, q032, q033) and the final steps to q038. Ihsan checked all items and
+  adjusted q030 and q034.
+- `pages` can list alternatives (any one is enough) or parts (`multi-page`: all are needed). Score them accordingly.
 
 ## Phase 1 results (2026-12-10, local on Windows via dev container)
 - Ingested 3 manuals: 330 chunks (Atom 58, Masimo 71, Mindray 201). Rerun skips unchanged files (sha256), 0 API calls.
@@ -58,6 +93,8 @@ Plan first, wait for my OK, implement, test, update HANDOFF.md.
 | 2026-12-10 | 0 | Scaffold, local DB, lint/type/test config, CI workflow; renamed to EZ Man | Repo, CI green, manuals |
 | 2026-12-10 | 0 | Dev container for Windows (D006), 3 manuals added; Phase 0 done | Phase 1 schema + ingest |
 | 2026-12-10 | 1 | Schema, ingest, retrieval, cited generation, /ask, /documents; 7/7 verified answers + 1 refusal | Phase 2 evals |
+| 2026-12-11 | 2 | Drafted 47-item gold dataset + loader + validation tests | Review dataset, then run_eval.py |
+| 2026-12-30 | 2 | Eval runner, baseline 33/39, complete-answer prompt 36/39, combined-citation fix | Page-after-match experiment or Phase 3 |
 
 ## Open questions
 - Final choice of manuals (aim for 3–5 different device types)

@@ -12,7 +12,18 @@ Rules:
 - Use only tags that appear in the excerpts. Never invent a tag, page or document.
 - If the excerpts do not contain the answer, reply with exactly {NOT_FOUND} and nothing else.
 - Do not use outside knowledge, and do not give clinical or patient-care advice.
-- Be concise. For procedures, use numbered steps in the manual's order. If the manual
+- Answer completely. Before answering, read every excerpt to the end: tables and procedures
+  often continue in the excerpt for the next page.
+- For limits, settings or specifications, give every row that applies, such as each condition,
+  mode, patient category or applied-part type.
+- For tools or parts, include protective items the manual requires, such as ESD protection.
+- For procedures, include preparation, checks or tests the manual requires first, every step,
+  and the final verification. If a step names another procedure that the excerpts describe,
+  give its steps too.
+- If excerpts disagree, say so and give each value with its tag.
+- Put one page in each tag. For two pages, write two tags.
+- Be concise: no introductions or background. For procedures, use numbered steps in \
+the manual's order. If the manual
   says "repeat step N", restate what that step does instead of copying its number,
   because your numbering may differ from the manual's."""
 

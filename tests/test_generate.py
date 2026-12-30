@@ -37,6 +37,19 @@ def test_strip_invalid_tags_removes_hallucinated_citation() -> None:
     assert strip_invalid_tags(text, cites) == "A [pump.pdf p.12]. B ."
 
 
+def test_several_citations_in_one_bracket_are_split_and_checked() -> None:
+    text = "A [pump.pdf p.12, monitor.pdf p.5]. B [pump.pdf p.12, p.30]. C [pump.pdf p.12, p.99]."
+    cites = extract_citations(text, CHUNKS)
+    assert [(c.document, c.page) for c in cites] == [
+        ("pump.pdf", 12),
+        ("monitor.pdf", 5),
+        ("pump.pdf", 30),
+    ]
+    assert strip_invalid_tags(text, cites) == (
+        "A [pump.pdf p.12] [monitor.pdf p.5]. B [pump.pdf p.12] [pump.pdf p.30]. C [pump.pdf p.12]."
+    )
+
+
 def test_cited_answer_is_returned() -> None:
     result, llm = run("Replace the battery every 24 months [pump.pdf p.12].")
     assert result.found

@@ -14,3 +14,6 @@ dist/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+
+# Raw eval runs contain manual excerpts; only the reports are committed
+eval/results/raw/

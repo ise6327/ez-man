@@ -23,7 +23,14 @@ Terraform · GitHub Actions (OIDC) · React
 <!-- Phase 2: fill from eval/results -->
 | Config | Hit@5 | Correctness | Faithfulness | Refusal acc. | p95 latency | Cost/q |
 |---|---|---|---|---|---|---|
-| Baseline | | | | | | |
+| [Baseline](eval/results/2026-12-29-baseline.md) | 100% | 85% | 0.91 | 100% | 2.6 s | $0.0011 |
+| [+ complete-answer prompt](eval/results/2026-12-30-complete-answers.md) | 100% | 92% | 0.92 | 100% | 7.5 s* | $0.0012 |
+
+47 questions: 39 answerable, 8 not covered by the manuals. Correctness is an LLM judge's verdict with failures
+reviewed by hand (judge alone: 82% baseline,
+92% improved). The prompt was tuned on these same questions, so expect a smaller gain on new ones.
+
+\* Measured while Gemini's free tier was returning "high demand" errors; the median rose only from 1.6 s to 1.9 s.
 
 Methodology: [docs/EVALS.md](docs/EVALS.md)
 

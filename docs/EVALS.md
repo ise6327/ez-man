@@ -13,13 +13,15 @@ One JSON object per line:
 - Mix of types: `factual` (a single value), `procedural` (steps), `troubleshooting` (error code → action),
   `multi-page`, and **~8 `unanswerable`** questions (plausible, but not in any manual)
 - Write them *before* tuning, so you don't overfit to the system
+- `pages` are **1-based PDF page indexes** (same as `chunks.page`), not the printed page labels
+- Unanswerable items use `"answer": null, "source": null`; the schema is enforced by `eval/dataset.py`
 
 ## Metrics
 | Metric | What it measures | How |
 |---|---|---|
 | Retrieval hit@5 | Correct page is in the top 5 chunks | Compare retrieved (doc, page) to gold |
 | MRR | How high the correct page ranks | 1/rank of first correct hit |
-| Answer correctness | Answer matches gold | LLM-as-judge (score 0/1 with a short reason) |
+| Answer correctness | Answer matches gold | LLM-as-judge lists missing and wrong facts; failures are reviewed by hand in `eval/reviews.jsonl` |
 | Faithfulness | Answer is supported by the retrieved context | Ragas `faithfulness` |
 | Citation accuracy | Cited pages include the gold page | Exact match |
 | Refusal accuracy | Unanswerable questions → "not found" | Exact check |

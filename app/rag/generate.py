@@ -19,8 +19,10 @@ from app.rag.retrieve import RetrievedChunk, Retriever
 NOT_FOUND_MESSAGE = "I couldn't find this in the manuals."
 SNIPPET_CHARS = 240
 
-# Matches [some-file.pdf p.12]
-CITATION_RE = re.compile(r"\[([^\[\]]+?\.pdf) p\.(\d+)\]", re.IGNORECASE)
+# A bracket holding one or more citations: [a.pdf p.12], [a.pdf p.12, b.pdf p.3], [a.pdf p.12, p.13]
+CITATION_RE = re.compile(r"\[[^\[\]]+?\.pdf p\.\d+[^\[\]]*\]", re.IGNORECASE)
+# One citation inside it. The filename is optional: "p.13" then belongs to the previous file.
+_REF_RE = re.compile(r"(?:([^\[\],;]+?\.pdf) )?\bp\.(\d+)", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -68,13 +70,25 @@ class GeminiLLM:
         if meta is not None:
             usage = {
                 "input_tokens": meta.prompt_token_count or 0,
-                "output_tokens": meta.candidates_token_count or 0,
+                # Thinking tokens are billed as output but reported separately.
+                "output_tokens": (meta.candidates_token_count or 0)
+                + (meta.thoughts_token_count or 0),
             }
         return LLMResult(text=(response.text or "").strip(), usage=usage)
 
 
 def tag_for(chunk: RetrievedChunk) -> str:
     return f"[{chunk.document} p.{chunk.page}]"
+
+
+def _refs(tag: str) -> list[tuple[str, int]]:
+    """(document, page) pairs in one citation bracket, document in lower case."""
+    refs: list[tuple[str, int]] = []
+    document = ""
+    for name, page in _REF_RE.findall(tag):
+        document = name.strip().lower() or document
+        refs.append((document, int(page)))
+    return refs
 
 
 def extract_citations(answer: str, chunks: list[RetrievedChunk]) -> list[Citation]:
@@ -84,8 +98,7 @@ def extract_citations(answer: str, chunks: list[RetrievedChunk]) -> list[Citatio
         by_key.setdefault((c.document.lower(), c.page), c)
     seen: set[tuple[str, int]] = set()
     citations: list[Citation] = []
-    for doc, page in CITATION_RE.findall(answer):
-        key = (doc.strip().lower(), int(page))
+    for key in (ref for tag in CITATION_RE.findall(answer) for ref in _refs(tag)):
         if key in seen or key not in by_key:
             continue
         seen.add(key)
@@ -95,11 +108,11 @@ def extract_citations(answer: str, chunks: list[RetrievedChunk]) -> list[Citatio
 
 
 def strip_invalid_tags(answer: str, citations: list[Citation]) -> str:
-    valid = {(c.document.lower(), c.page) for c in citations}
+    """Drop unverifiable citations and rewrite the rest as one [file p.N] tag per page."""
+    valid = {(c.document.lower(), c.page): f"[{c.document} p.{c.page}]" for c in citations}
 
     def keep(match: re.Match[str]) -> str:
-        key = (match.group(1).strip().lower(), int(match.group(2)))
-        return match.group(0) if key in valid else ""
+        return " ".join(valid[ref] for ref in _refs(match.group(0)) if ref in valid)
 
     return CITATION_RE.sub(keep, answer).strip()
 
