@@ -15,6 +15,13 @@ before writing final numbers into the README.
 | Neon Postgres | US$0 | Free tier |
 | Route 53 (optional) | ~US$0.50 | Only if using a custom domain |
 
+Estimate from the AWS Singapore price lists, 2026-12-30, for 500 questions/month without any AWS free tier: ECR $0.15
+(1.5 GB), logs + one alarm $0.11, API Lambda $0.03 (1 GB, 3 s), ingest Lambda $0.02, API Gateway / S3 / state bucket under
+$0.01 each. About $0.30 in total, plus about $0.62 for Gemini on a paid key ($0.00123/question).
+
+**Throttling does not cap spending.** 5 requests/s sustained is about 13 million questions a month, roughly $16,000 on a paid
+Gemini key. The free key stops at its daily quota instead. Add a daily question cap before switching to a paid key.
+
 ## Do not add without asking (always-on or surprise-cost services)
 - OpenSearch / OpenSearch Serverless
 - Vertex AI Vector Search, Pinecone paid tiers
