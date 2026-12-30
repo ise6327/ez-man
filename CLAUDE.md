@@ -28,7 +28,7 @@ Every phase must end in a working, demo-able state.
 | Hosting | AWS Lambda (container image in ECR) + API Gateway HTTP API |
 | Doc storage | S3 bucket `ez-man-docs-<env>`; S3 upload event triggers ingest Lambda |
 | Frontend | React + Vite + TypeScript, hosted on S3 + CloudFront |
-| IaC | Terraform in `infra/` (remote state in S3 + DynamoDB lock) |
+| IaC | Terraform in `infra/` (remote state in S3 with S3 native locking, see D010) |
 | CI/CD | GitHub Actions with OIDC to AWS (no long-lived keys) |
 | Secrets | AWS SSM Parameter Store (SecureString) |
 | Evals | `eval/` — custom script + Ragas |

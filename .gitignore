@@ -9,6 +9,7 @@ dist/
 *.tfstate
 *.tfstate.*
 *.tfvars
+*.tfplan
 !example.tfvars
 .DS_Store
 .mypy_cache/

@@ -3,19 +3,22 @@
 Living status file. **Claude Code: update this at the end of every session.**
 
 ## Current status
-- Phase: **2 in progress** (evals): baseline and first improvement done; Phase 3 or one more experiment next
+- Phase: **3 in progress** (AWS deploy). Phase 2 merged to main (36/39 correct, 8/8 refusals)
 - Last updated: 2026-12-30
 - Working: uv project (Python 3.12) with deps; FastAPI skeleton with `GET /health` and Mangum handler;
   `app/config.py` (pydantic-settings); docker-compose Postgres 16 + pgvector (extension auto-created by
   `docker/initdb/`); ruff + mypy (strict) + pytest config; one passing test; CI workflow in `.github/workflows/ci.yml`.
-- GitHub repo `ise6327/ez-man` (private) with CI green on first push.
+- GitHub repo `ise6327/ez-man` (public) with CI green on first push.
 - Dev container (`Dockerfile.dev`, compose service `app`, profile `tools`) for running Python tooling on Windows; see D006.
 - Manuals in `data/manuals/` (local only): Mindray ePM monitor service manual (193 p), Masimo Rad-97 service manual (76 p), Atom V-2100G incubator service manual (58 p, scanned with OCR text layer). All parse with PyMuPDF in the dev container.
 - Ingest note: take document names from file names, not PDF title metadata (the Mindray PDF's title says "BeneView T8").
 - Project renamed from DocuMind to EZ Man (bucket names now `ez-man-docs-<env>`).
 
 ## Next step
-1. Ihsan decides: one more experiment (add the page after each match, for q038) or start Phase 3 (AWS).
+1. Apply `infra/bootstrap` (state bucket, 6 resources) once Ihsan approves the plan. NOT applied yet. Then
+   `terraform -chdir=infra init -backend-config="bucket=<state_bucket output>"`.
+   The PC was signed in to AWS as root on 2026-12-30; switch to the `admin-1` IAM user first if Ihsan agrees.
+   A US$5 budget with alerts already exists in the account, so Terraform does not create one.
 2. Before deploying: retry on Gemini 503 in `/ask`, and re-measure p95 latency.
 
 ## Experiment 1: complete answers (2026-12-30, see D009)

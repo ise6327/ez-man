@@ -59,6 +59,11 @@ first: 330 chunks for 327 pages means nearly every page is already one chunk.
 **Trade-off:** About 15% more cost per question and longer answers. p95 latency went from 2.6 s to 7.5 s, probably from
 Gemini load during the run (median 1.6 -> 1.9 s); re-measure. Tuned and scored on the same questions.
 
+### D010: S3 native state locking instead of DynamoDB (2026-12-30)
+**Decision:** The Terraform backend uses `use_lockfile = true`, which keeps the lock as a file next to the state in S3.
+**Why:** HashiCorp has deprecated DynamoDB locking for the S3 backend. One less resource and one less IAM permission.
+**Trade-off:** Needs a recent Terraform; we require 1.15 or later, which can also read `aws login` credentials.
+
 ---
 <!-- Template
 ### D00X: Title (YYYY-MM-DD)
