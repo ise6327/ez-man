@@ -51,6 +51,14 @@ small to judge a run. Asked for a bare 0/1, the judge passed incomplete answers 
 facts it was stricter than a technician would be (29/39).
 **Trade-off:** The same model answers and judges, and reviews take a few minutes per run.
 
+### D009: Prompt for complete answers (2026-12-30)
+**Context:** Most baseline failures were incomplete or misread answers, not missed pages. Chunk size was not worth testing
+first: 330 chunks for 327 pages means nearly every page is already one chunk.
+**Decision:** Keep the prompt that asks for every table row, prerequisite, step and conflicting value.
+**Result:** Correct answers 33/39 -> 36/39; refusals stay 8/8. Fixed q005, q008, q011, q039; q020 got worse.
+**Trade-off:** About 15% more cost per question and longer answers. p95 latency went from 2.6 s to 7.5 s, probably from
+Gemini load during the run (median 1.6 -> 1.9 s); re-measure. Tuned and scored on the same questions.
+
 ---
 <!-- Template
 ### D00X: Title (YYYY-MM-DD)

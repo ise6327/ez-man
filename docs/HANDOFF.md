@@ -3,8 +3,8 @@
 Living status file. **Claude Code: update this at the end of every session.**
 
 ## Current status
-- Phase: **2 in progress** (evals): baseline scored; one improvement experiment next
-- Last updated: 2026-12-29
+- Phase: **2 in progress** (evals): baseline and first improvement done; Phase 3 or one more experiment next
+- Last updated: 2026-12-30
 - Working: uv project (Python 3.12) with deps; FastAPI skeleton with `GET /health` and Mangum handler;
   `app/config.py` (pydantic-settings); docker-compose Postgres 16 + pgvector (extension auto-created by
   `docker/initdb/`); ruff + mypy (strict) + pytest config; one passing test; CI workflow in `.github/workflows/ci.yml`.
@@ -15,13 +15,12 @@ Living status file. **Claude Code: update this at the end of every session.**
 - Project renamed from DocuMind to EZ Man (bucket names now `ez-man-docs-<env>`).
 
 ## Next step
-1. Finish grading run `complete-answers` (all 47 answers saved; the daily Gemini quota ran out after 13 verdicts):
-   `uv run --group eval python -m eval.run_eval --name complete-answers`. Then review, commit the report, update README.
-2. Next experiment: add the following page to the context, for procedures that cross pages (q038).
+1. Ihsan decides: one more experiment (add the page after each match, for q038) or start Phase 3 (AWS).
+2. Before deploying: retry on Gemini 503 in `/ask`, and re-measure p95 latency.
 
-## Experiment 1: complete answers (2026-12-29, provisional)
+## Experiment 1: complete answers (2026-12-30, see D009)
 - Change: prompt asks for every table row, prerequisite, step and conflicting value; combined citation tags are now kept.
-- Hand grading by Claude: 36/39 (baseline 33/39), 8/8 refusals, no wrong refusals. Fixed q005, q008, q011, q039.
+- 36/39 (baseline 33/39); hand grading and the LLM judge agree on every item, 8/8 refusals, no wrong refusals. Fixed q005, q008, q011, q039.
   Still wrong: q016 (OCR table shows only "MC"), q038 (p.92 not retrieved). New failure: q020 drops "ask for service".
 - Cost of it: output tokens up about 30%, and some answers are long-winded (q011 lists six rows for two values).
 - The prompt was written after seeing these failures, so the gain may be smaller on new questions.
@@ -95,6 +94,7 @@ Plan first, wait for my OK, implement, test, update HANDOFF.md.
 | 2026-12-10 | 0 | Dev container for Windows (D006), 3 manuals added; Phase 0 done | Phase 1 schema + ingest |
 | 2026-12-10 | 1 | Schema, ingest, retrieval, cited generation, /ask, /documents; 7/7 verified answers + 1 refusal | Phase 2 evals |
 | 2026-12-11 | 2 | Drafted 47-item gold dataset + loader + validation tests | Review dataset, then run_eval.py |
+| 2026-12-30 | 2 | Eval runner, baseline 33/39, complete-answer prompt 36/39, combined-citation fix | Page-after-match experiment or Phase 3 |
 
 ## Open questions
 - Final choice of manuals (aim for 3–5 different device types)

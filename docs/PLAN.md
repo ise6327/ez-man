@@ -41,7 +41,7 @@ See `docs/EVALS.md`.
 - [x] `run_eval.py`: retrieval hit@5, MRR, answer correctness (LLM-as-judge), faithfulness (Ragas),
       refusal accuracy, p50/p95 latency, avg cost per question
 - [x] Write the report to `eval/results/YYYY-MM-DD.md`; commit the baseline
-- [ ] Run one experiment (e.g. chunk size 500 vs 800 vs 1200) and record the result in DECISIONS.md
+- [x] Run one experiment and record the result in DECISIONS.md (prompt for complete answers instead of chunk size, see D009)
 - [ ] Optional: Langfuse tracing on `/ask`
 
 **Done when:** README shows a metrics table with baseline + one improvement backed by data.
