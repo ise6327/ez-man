@@ -14,6 +14,8 @@ import numpy as np
 from google import genai
 from google.genai import errors, types
 
+from app.rag.retry import retry_transient
+
 # One API call embeds up to this many texts. Note: the free tier counts every text in a
 # batch as one request against its per-minute limit, so batching saves calls, not quota.
 BATCH_SIZE = 100
@@ -69,12 +71,13 @@ class GeminiEmbedder:
         return vectors
 
     def embed_query(self, question: str) -> np.ndarray:
-        return self._embed_with_retry([format_query(question)])[0]
+        # Someone is waiting: no long 429 wait here, unlike ingest.
+        return retry_transient(lambda: self._embed([format_query(question)]), self._sleep)[0]
 
     def _embed_with_retry(self, contents: list[str]) -> list[np.ndarray]:
         for attempt in range(MAX_RETRIES + 1):
             try:
-                return self._embed(contents)
+                return retry_transient(lambda: self._embed(contents), self._sleep)
             except errors.APIError as exc:
                 if exc.code != 429 or attempt == MAX_RETRIES:
                     raise

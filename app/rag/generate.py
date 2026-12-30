@@ -6,6 +6,7 @@ Citations are a hard requirement: an answer that cites nothing valid is turned i
 
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -15,6 +16,7 @@ from google.genai import types
 from app.rag.embed import Embedder
 from app.rag.prompts import NOT_FOUND, SYSTEM_PROMPT, build_context, build_user_prompt
 from app.rag.retrieve import RetrievedChunk, Retriever
+from app.rag.retry import retry_transient
 
 NOT_FOUND_MESSAGE = "I couldn't find this in the manuals."
 SNIPPET_CHARS = 240
@@ -53,17 +55,23 @@ class LLM(Protocol):
 
 
 class GeminiLLM:
-    def __init__(self, api_key: str, model: str) -> None:
+    def __init__(
+        self, api_key: str, model: str, sleep: Callable[[float], None] = time.sleep
+    ) -> None:
         if not api_key or not model:
             raise ValueError("GOOGLE_API_KEY and LLM_MODEL must be set in .env")
         self._client = genai.Client(api_key=api_key)
         self._model = model
+        self._sleep = sleep
 
     def complete(self, system: str, prompt: str) -> LLMResult:
-        response = self._client.models.generate_content(
-            model=self._model,
-            contents=prompt,
-            config=types.GenerateContentConfig(system_instruction=system, temperature=0.0),
+        response = retry_transient(
+            lambda: self._client.models.generate_content(
+                model=self._model,
+                contents=prompt,
+                config=types.GenerateContentConfig(system_instruction=system, temperature=0.0),
+            ),
+            self._sleep,
         )
         usage: dict[str, int] = {}
         meta = response.usage_metadata

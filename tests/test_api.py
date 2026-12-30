@@ -2,6 +2,7 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from google.genai import errors
 
 from app.api.deps import get_embedder, get_llm, get_retriever
 from app.main import app
@@ -38,3 +39,15 @@ def test_ask_rejects_too_long_question(client: TestClient) -> None:
 def test_ask_rejects_blank_question(client: TestClient) -> None:
     r = client.post("/ask", json={"question": "    "})
     assert r.status_code == 422
+
+
+def test_gemini_outage_returns_503_without_details(client: TestClient) -> None:
+    class DownLLM:
+        def complete(self, system: str, prompt: str) -> None:
+            raise errors.APIError(429, {"error": {"message": "internal quota text", "code": 429}})
+
+    app.dependency_overrides[get_llm] = DownLLM
+    r = client.post("/ask", json={"question": "Battery replacement interval?"})
+    assert r.status_code == 503
+    assert "try again" in r.json()["detail"]
+    assert "quota" not in r.text

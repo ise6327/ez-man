@@ -19,7 +19,7 @@ Living status file. **Claude Code: update this at the end of every session.**
    `terraform -chdir=infra init -backend-config="bucket=<state_bucket output>"`.
    The PC was signed in to AWS as root on 2026-12-30; switch to the `admin-1` IAM user first if Ihsan agrees.
    A US$5 budget with alerts already exists in the account, so Terraform does not create one.
-2. Before deploying: retry on Gemini 503 in `/ask`, and re-measure p95 latency.
+2. Before deploying: re-measure p95 latency.
 
 ## Experiment 1: complete answers (2026-12-30, see D009)
 - Change: prompt asks for every table row, prerequisite, step and conflicting value; combined citation tags are now kept.
@@ -35,7 +35,8 @@ Living status file. **Claude Code: update this at the end of every session.**
   that sentence lost its source (seen in q006 and q034). The raw tag was confirmed by re-asking the model.
 - Ragas faithfulness is noisy with Flash-Lite: q032 scores 0.0 twice although the answer quotes p.50, and q022 went from
   0.0 to 1.0 on a re-run. Treat 0.91 as a floor and compare runs, not single items.
-- `/ask` has no retry: Gemini returned several 503 "high demand" errors during the run. Handle before deploying.
+- Gemini returned several 503 "high demand" errors during the run. Fixed 2026-12-30: `/ask` retries 5xx twice (1 s, 2 s),
+  then returns a plain 503. 429 (quota) is not retried in `/ask`, only in ingest.
 - Chunk size: 330 chunks for 327 pages, so nearly every page is already one chunk. Going above 800 tokens changes little.
 - Threshold 0.55 never triggers (lowest top score 0.66); all 8 refusals came from the LLM.
 

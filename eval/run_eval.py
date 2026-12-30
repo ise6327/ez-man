@@ -140,7 +140,7 @@ def collect_answers(
         time.sleep(seconds)
 
     embedder = GeminiEmbedder(s.google_api_key, s.embed_model, s.embed_dim, sleep=tracked_sleep)
-    llm = GeminiLLM(s.google_api_key, s.llm_model)
+    llm = GeminiLLM(s.google_api_key, s.llm_model, sleep=tracked_sleep)
     with connect(s.database_url, autocommit=True) as conn:
         retriever = RecordingRetriever(PgVectorRetriever(conn))
 
