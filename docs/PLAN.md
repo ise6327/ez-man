@@ -49,7 +49,7 @@ See `docs/EVALS.md`.
 ---
 
 ## Phase 3 — AWS deploy with Terraform (week 4–5)
-- [ ] Terraform remote state bucket + lock table (bootstrap folder)
+- [x] Terraform remote state bucket (bootstrap folder; S3 native locking instead of a lock table, D010)
 - [ ] ECR repo; Dockerfile using AWS Lambda Python base image
 - [ ] API Lambda (container) + API Gateway HTTP API; CORS locked to CloudFront domain
 - [ ] S3 docs bucket (private, encrypted, versioned) → event notification → ingest Lambda

@@ -15,10 +15,12 @@ Living status file. **Claude Code: update this at the end of every session.**
 - Project renamed from DocuMind to EZ Man (bucket names now `ez-man-docs-<env>`).
 
 ## Next step
-1. Apply `infra/bootstrap` (state bucket, 6 resources) once Ihsan approves the plan. NOT applied yet. Then
-   `terraform -chdir=infra init -backend-config="bucket=<state_bucket output>"`.
-   The PC was signed in to AWS as root on 2026-12-30; switch to the `admin-1` IAM user first if Ihsan agrees.
-   A US$5 budget with alerts already exists in the account, so Terraform does not create one.
+1. Lambda container image, ECR repo, then the API Lambda + API Gateway. Show each plan and its cost, and wait for Ihsan's OK.
+   State bucket applied 2026-12-30 (6 resources, signed in as `admin-1`). On a fresh clone:
+   `terraform -chdir=infra init -backend-config="bucket=ez-man-tfstate-<account id>"`.
+   Bootstrap state is local only (`infra/bootstrap/terraform.tfstate`, gitignored).
+   Secrets: Ihsan stores `/ez-man/dev/GOOGLE_API_KEY` and `/ez-man/dev/DATABASE_URL` in SSM by hand, so they never enter
+   Terraform state. A US$5 budget with alerts already exists in the account, so Terraform does not create one.
 2. Before deploying: re-measure p95 latency.
 
 ## Experiment 1: complete answers (2026-12-30, see D009)
