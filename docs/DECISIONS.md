@@ -64,6 +64,13 @@ Gemini load during the run (median 1.6 -> 1.9 s); re-measure. Tuned and scored o
 **Why:** HashiCorp has deprecated DynamoDB locking for the S3 backend. One less resource and one less IAM permission.
 **Trade-off:** Needs a recent Terraform; we require 1.15 or later, which can also read `aws login` credentials.
 
+### D011: API on Lambda: lean image, secrets stored by hand (2026-12-30)
+**Decision:** The Lambda image leaves out LangChain and uvicorn. Secrets are put into SSM by hand and read at cold start;
+Terraform only grants access to their names. The API Lambda may run at most 5 copies at once.
+**Why:** The code never imports LangChain, so it would only slow cold starts. Secrets created by Terraform would be readable
+in its state file, and Lambda environment variables are visible in the console.
+**Trade-off:** One manual step per environment, and a changed secret is only picked up by new Lambda instances.
+
 ---
 <!-- Template
 ### D00X: Title (YYYY-MM-DD)

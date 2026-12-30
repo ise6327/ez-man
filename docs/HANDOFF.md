@@ -15,7 +15,10 @@ Living status file. **Claude Code: update this at the end of every session.**
 - Project renamed from DocuMind to EZ Man (bucket names now `ez-man-docs-<env>`).
 
 ## Next step
-1. Lambda container image, ECR repo, then the API Lambda + API Gateway. Show each plan and its cost, and wait for Ihsan's OK.
+1. Apply the API plan (`infra/api.tf`) once Ihsan approves it. NOT applied yet. Order: ECR first
+   (`-target=aws_ecr_repository.api -target=aws_ecr_lifecycle_policy.api`), push the image, then the rest.
+   The image was tested locally against Neon: cited answer, refusal, and recovery from a Gemini 503.
+   Neon (Postgres 18, Singapore) holds the 3 manuals / 330 chunks, copied from the local database on 2026-12-30.
    State bucket applied 2026-12-30 (6 resources, signed in as `admin-1`). On a fresh clone:
    `terraform -chdir=infra init -backend-config="bucket=ez-man-tfstate-<account id>"`.
    Bootstrap state is local only (`infra/bootstrap/terraform.tfstate`, gitignored).

@@ -73,7 +73,8 @@ data/manuals/        # gitignored; public manuals only
 - `uv run uvicorn app.main:app --reload` — run API
 - `uv run pytest` / `uv run ruff check . && uv run ruff format --check .` / `uv run mypy app`
 - `uv run --group eval python -m eval.run_eval --name <run>` — run evals, writes `eval/results/<date>-<run>.md`; rerun the same name to resume
-- `cd infra && terraform plan -var-file=dev.tfvars`
+- `docker build --provenance=false --platform linux/amd64 -t ezman-api .` — build the API's Lambda image
+- `terraform -chdir=infra plan -var-file=dev.tfvars -var image_tag=<git sha of the pushed image>`
 
 ## Rules for Claude Code
 1. **Work phase by phase from `docs/PLAN.md`.** Don't start a later phase's features early.
